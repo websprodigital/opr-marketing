@@ -5109,6 +5109,7 @@ function closeMediaViewerModal() {
       URL.revokeObjectURL(objUrl);
     } catch {}
   }
+  els.katalogViewerModal.classList.remove('is-katalog-portrait');
   els.katalogViewerModal.classList.add('hidden');
 }
 
@@ -5266,6 +5267,7 @@ function openStockItemPhotoViewer(item) {
 }
 
 function openKatalogViewer(item) {
+  els.katalogViewerModal.classList.add('is-katalog-portrait');
   els.katalogViewerTitle.textContent = item.namaProduk || 'Preview E-Katalog';
   els.katalogViewerSubtitle.textContent = `Tanggal Update: ${formatDateID(item.tanggal)} • ${item.kategori || 'Katalog Material'}`;
 
@@ -5273,13 +5275,14 @@ function openKatalogViewer(item) {
   const driveLink = item.driveUrl || (url.startsWith('http') ? url : '');
   const folderUrl = item.driveFolderUrl || MENU_DRIVE_LINKS.e_katalog || '';
   const isImage = /\.(png|jpe?g|gif|webp|svg)$/i.test(url) || url.startsWith('data:image/');
-  const isPdf = /\.pdf$/i.test(url) || url.startsWith('data:application/pdf');
+  const isPdf = /\.pdf($|\?)/i.test(url) || url.startsWith('data:application/pdf');
+  const frameUrl = isPdf && !url.startsWith('data:') && !url.includes('#') ? `${url}#view=Fit` : url;
 
   let previewHtml = '';
   if (isImage) {
     previewHtml = `<img src="${esc(url)}" alt="${esc(item.namaProduk)}" class="katalog-viewer-img" />`;
   } else if (isPdf || (url.startsWith('http') && !url.includes('drive.google.com/drive/folders'))) {
-    previewHtml = `<iframe src="${esc(url)}" class="katalog-viewer-frame" title="Preview Katalog"></iframe>`;
+    previewHtml = `<iframe src="${esc(frameUrl)}" class="katalog-viewer-frame" title="Preview Katalog"></iframe>`;
   }
 
   els.katalogViewerBody.innerHTML = `
@@ -5287,12 +5290,10 @@ function openKatalogViewer(item) {
     <div class="katalog-spec-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <strong style="font-size:16px;color:#1e3a8a;">${esc(item.namaProduk)}</strong>
-        <span class="badge ${BADGE_CLASS_MAP[item.status] || 'badge-slate'}">${esc(item.status || 'Aktif')}</span>
+        ${item.jenisKatalog ? `<span class="badge badge-blue">${esc(item.jenisKatalog)}</span>` : ''}
       </div>
       <div><strong>Kategori:</strong> ${esc(item.kategori || '-')}</div>
-      <div><strong>Harga / Keterangan:</strong> ${esc(item.harga || '-')}</div>
-      <div><strong>Spesifikasi &amp; Detail:</strong> ${esc(item.spesifikasi || '-')}</div>
-      <div><strong>Catatan:</strong> ${esc(item.catatan || '-')}</div>
+      ${item.catatan ? `<div><strong>Catatan:</strong> ${esc(item.catatan)}</div>` : ''}
       ${driveLink ? `<div><strong>Link Eksternal / Google Drive:</strong> <a href="${esc(driveLink)}" target="_blank" rel="noopener noreferrer" class="link-chip">Buka di Tab Baru ↗</a></div>` : ''}
       ${folderUrl ? `<div><strong>Folder Google Drive Item:</strong> <a href="${esc(folderUrl)}" target="_blank" rel="noopener noreferrer" class="link-chip">Buka Folder Drive ↗</a></div>` : ''}
     </div>

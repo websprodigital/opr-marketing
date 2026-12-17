@@ -8129,6 +8129,7 @@ let backendType = 'offline'; // 'node' | 'php' | 'offline'
 
 async function httpRequest(url, options = {}) {
   const res = await fetch(url, {
+    cache: 'no-store',
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
     ...options,
   });
@@ -8212,7 +8213,7 @@ const api = {
         return data;
       } catch {}
       try {
-        const phpData = await httpRequest('./api.php?action=bootstrap', { method: 'GET' });
+        const phpData = await httpRequest(`./api.php?action=bootstrap&_t=${Date.now()}`, { method: 'GET' });
         isBackendMode = true;
         backendType = 'php';
         return phpData;

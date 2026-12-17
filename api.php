@@ -1983,6 +1983,13 @@ function normalizeStockRecord(array $r): array {
         'updatedAt' => $r['updatedAt'] ?? nowIso(),
         '_v2Migrated' => true,
     ];
+    if (array_key_exists('hargaKeluar', $r) && $r['hargaKeluar'] !== '' && $r['hargaKeluar'] !== null) {
+        $res['hargaKeluar'] = $stokKeluar <= 0 ? 0 : max(0, (int)preg_replace('/[^\d]/', '', (string)$r['hargaKeluar']));
+    }
+    $hargaSatuanKeluar = max(0, (int)preg_replace('/[^\d]/', '', (string)($r['hargaSatuanKeluar'] ?? 0)));
+    if ($hargaSatuanKeluar > 0) {
+        $res['hargaSatuanKeluar'] = $hargaSatuanKeluar;
+    }
     if (!empty($r['_syncedAttachments']) && is_array($r['_syncedAttachments'])) {
         $res['_syncedAttachments'] = $r['_syncedAttachments'];
     }

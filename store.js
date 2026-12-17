@@ -1948,6 +1948,9 @@ export class LocalStore {
     const rawManual = String(r?.statusStokManual || '').trim();
     const statusStokManual = ['Stok Menipis', 'Stok Aman', 'Stok Habis', 'Tanpa Keterangan'].includes(rawManual) && rawManual !== computeStockStatus(sisaStok) ? rawManual : '';
     const statusStok = resolveStockStatus(sisaStok, statusStokManual);
+    const hasHargaKeluar = r?.hargaKeluar !== undefined && r?.hargaKeluar !== null && r?.hargaKeluar !== '';
+    const hargaKeluar = hasHargaKeluar ? (stokKeluar <= 0 ? 0 : Math.max(0, Number.parseInt(String(r.hargaKeluar).replace(/[^\d]/g, ''), 10) || 0)) : undefined;
+    const hargaSatuanKeluar = Math.max(0, Number.parseInt(String(r?.hargaSatuanKeluar ?? 0).replace(/[^\d]/g, ''), 10) || 0);
     const clean = {
       id: r?.id || crypto.randomUUID(),
       kode: String(r?.kode || '').trim(),
@@ -1970,6 +1973,8 @@ export class LocalStore {
       buktiKeluarFileName: String(r?.buktiKeluarFileName || r?.buktiFileName || '').trim(),
       hargaMasuk,
       hargaSatuan,
+      ...(hargaKeluar !== undefined ? { hargaKeluar } : {}),
+      ...(hargaSatuanKeluar > 0 ? { hargaSatuanKeluar } : {}),
       driveFolderId: String(r?.driveFolderId || '').trim(),
       driveFolderUrl: String(r?.driveFolderUrl || '').trim(),
       mutasiLog: Array.isArray(r?.mutasiLog) ? r.mutasiLog : [],

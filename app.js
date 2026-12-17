@@ -480,35 +480,37 @@ const MODULE_CONFIGS = {
     ctaLabel: 'Upload E-KATALOG',
     formTitle: 'Form Upload E-KATALOG & Material',
     tableTitle: 'Daftar E-Katalog & Material',
-    categories: ['Material Konstruksi', 'Brosur Produk', 'Paket Promo', 'Katalog Tahunan', 'Pricelist'],
+    categories: ['Material Konstruksi', 'Brosur Produk', 'Katalog Produk', 'Profil Perusahaan', 'Paket Promo', 'Katalog Tahunan', 'Pricelist'],
     categoryField: 'kategori',
     categoryLabel: 'Semua Kategori',
-    statuses: ['Unggulan', 'Aktif', 'Draft', 'Arsip'],
+    statuses: [],
     formFields: [
       { name: 'tanggal', label: 'Tanggal Update *', type: 'date', required: true },
+      {
+        name: 'jenisKatalog',
+        label: 'Jenis Brosur / Katalog *',
+        type: 'select',
+        required: true,
+        defaultValue: 'Brosur/katalog APS Dan AKN',
+        options: ['Brosur/katalog APS Dan AKN', 'Brosur/Katalog Rekanan'],
+      },
       { name: 'namaProduk', label: 'Nama E-Katalog & Material *', type: 'text', required: true, span: 'span-2', placeholder: 'Contoh: E-Katalog Baja Ringan Agratruss C75.70' },
-      { name: 'kategori', label: 'Kategori', type: 'select', options: ['Material Konstruksi', 'Brosur Produk', 'Paket Promo', 'Katalog Tahunan', 'Pricelist'] },
-      { name: 'harga', label: 'Harga / Keterangan Singkat', type: 'text', placeholder: 'Contoh: Rp 118.000 / batang' },
-      { name: 'status', label: 'Status Katalog', type: 'select', options: ['Aktif', 'Unggulan', 'Draft', 'Arsip'] },
+      { name: 'kategori', label: 'Kategori', type: 'select', options: ['Material Konstruksi', 'Brosur Produk', 'Katalog Produk', 'Profil Perusahaan', 'Paket Promo', 'Katalog Tahunan', 'Pricelist'] },
       { name: 'linkFile', label: 'File Katalog (PDF/Gambar)', type: 'upload', span: 'span-2' },
-      { name: 'spesifikasi', label: 'Spesifikasi / Ringkasan Isi Katalog', type: 'text', span: 'span-4', placeholder: 'Deskripsi singkat material, ketebalan, ukuran, atau detail katalog' },
     ],
     kpis(records) {
-      const countStatus = (s) => records.filter((r) => r.status === s).length;
+      const apsCount = records.filter((r) => (r.jenisKatalog || 'Brosur/katalog APS Dan AKN') !== 'Brosur/Katalog Rekanan').length;
+      const rekananCount = records.filter((r) => r.jenisKatalog === 'Brosur/Katalog Rekanan').length;
       return [
         { label: 'TOTAL E-KATALOG', value: records.length, caption: 'Seluruh katalog & material', accent: '#2563eb', soft: '#eff6ff', statusFilter: '' },
-        { label: 'UNGGULAN', value: countStatus('Unggulan'), caption: 'Katalog produk prioritas utama', accent: '#7e22ce', soft: '#f3e8ff', statusFilter: 'Unggulan' },
-        { label: 'KATALOG AKTIF', value: countStatus('Aktif'), caption: 'Siap dibuka & diunduh tim', accent: '#16a34a', soft: '#dcfce7', statusFilter: 'Aktif' },
-        { label: 'DRAFT / REVISI', value: countStatus('Draft'), caption: 'Dalam proses penyusunan', accent: '#d97706', soft: '#fef3c7', statusFilter: 'Draft' },
+        { label: 'BROSUR/KATALOG APS DAN AKN', value: apsCount, caption: 'Katalog internal APS & AKN', accent: '#20409a', soft: '#eff4ff', statusFilter: '' },
+        { label: 'BROSUR/EKATALOG REKANAN', value: rekananCount, caption: 'Katalog & brosur rekanan', accent: '#0284c7', soft: '#e0f2fe', statusFilter: '' },
       ];
     },
     columns: [
       {
         header: 'NAMA E-KATALOG & MATERIAL',
-        render: (r) =>
-          `<strong>${esc(r.namaProduk)}</strong>${
-            r.spesifikasi ? `<div style="font-size:11.5px;color:#64748b;">${esc(r.spesifikasi)}</div>` : ''
-          }`,
+        render: (r) => `<strong>${esc(r.namaProduk)}</strong>`,
       },
       {
         header: 'LIHAT KATALOG',
@@ -892,6 +894,11 @@ const els = {
   tableWrapper: document.getElementById('tableWrapper'),
   dataTableHead: document.getElementById('dataTableHead'),
   dataTableBody: document.getElementById('dataTableBody'),
+  katalogApsHeader: document.getElementById('katalogApsHeader'),
+  katalogRekananSection: document.getElementById('katalogRekananSection'),
+  tableWrapperRekanan: document.getElementById('tableWrapperRekanan'),
+  dataTableHeadRekanan: document.getElementById('dataTableHeadRekanan'),
+  dataTableBodyRekanan: document.getElementById('dataTableBodyRekanan'),
 
   profileModal: document.getElementById('profileModal'),
   closeProfileModalBtn: document.getElementById('closeProfileModalBtn'),
@@ -4735,19 +4742,25 @@ function renderTable() {
   if (state.activeMenu === 'stiker_material') {
     els.dataTableHead.innerHTML = '';
     els.dataTableBody.innerHTML = '';
+    if (els.katalogApsHeader) els.katalogApsHeader.classList.add('hidden');
+    if (els.katalogRekananSection) els.katalogRekananSection.classList.add('hidden');
     return;
   }
   const dataMod = getActiveDataModule();
   const cfg = MODULE_CONFIGS[dataMod];
   const rows = getFilteredRecords();
   const isStock = STOCK_MODULES.includes(dataMod);
+  const isKatalog = dataMod === 'e_katalog';
   const hasInlineActions = cfg.columns.some((c) => c.isActions);
   const freezeMode =
     isStock || dataMod === 'content_promosi' || dataMod === 'rencana_pameran'
       ? 'freeze-two'
-      : dataMod === 'e_katalog'
+      : isKatalog
       ? 'freeze-one'
       : '';
+
+  if (els.katalogApsHeader) els.katalogApsHeader.classList.toggle('hidden', !isKatalog);
+  if (els.katalogRekananSection) els.katalogRekananSection.classList.toggle('hidden', !isKatalog);
 
   const dataTableEl = els.tableWrapper?.querySelector('table.data-table');
   if (dataTableEl) {
@@ -4763,7 +4776,7 @@ function renderTable() {
 
   const mutasiTh = isStock ? '<th>MUTASI STOK</th>' : '';
   const lihatTh = isStock ? '<th>LIHAT DATA STOK</th>' : '';
-  els.dataTableHead.innerHTML = `
+  const theadHtml = `
     <tr>
       ${cfg.columns.map((c) => `<th>${esc(c.header)}</th>`).join('')}
       ${lihatTh}
@@ -4771,21 +4784,7 @@ function renderTable() {
       ${hasInlineActions ? '' : '<th>AKSI</th>'}
     </tr>
   `;
-
-  if (rows.length === 0) {
-    const colSpan = cfg.columns.length + (isStock ? 2 : 0) + (hasInlineActions ? 0 : 1);
-    els.dataTableBody.innerHTML = `
-      <tr>
-        <td colspan="${colSpan}" class="empty-state">
-          Belum ada data untuk filter ini. Silakan tambah data baru atau klik "Reset Filter".
-        </td>
-      </tr>
-    `;
-    updateFrozenTableOffsets(els.tableWrapper);
-    const pzEmpty = attachTablePanZoom(els.tableWrapper);
-    if (pzEmpty) requestAnimationFrame(() => pzEmpty.syncLayout());
-    return;
-  }
+  els.dataTableHead.innerHTML = theadHtml;
 
   const renderActionsCell = (r) => `
     <div class="row-actions">
@@ -4794,35 +4793,73 @@ function renderTable() {
     </div>
   `;
 
-  els.dataTableBody.innerHTML = rows
-    .map((r) => {
-      const mutasiTd = isStock
-        ? `<td>
-            <div class="mutasi-col-actions">
-              <button class="btn-input-mutasi" data-action="input-mutasi" data-id="${esc(r.id)}" type="button">INPUT MUTASI STOK</button>
-            </div>
-          </td>`
-        : '';
-
-      const lihatTd = isStock
-        ? `<td>
-            <div class="lihat-stok-actions">
-              <button class="btn-lihat-data" data-action="lihat-data" data-id="${esc(r.id)}" type="button">LIHAT DATA</button>
-            </div>
-          </td>`
-        : '';
-
+  const buildRowsHtml = (targetRows, emptyMsg) => {
+    if (targetRows.length === 0) {
+      const colSpan = cfg.columns.length + (isStock ? 2 : 0) + (hasInlineActions ? 0 : 1);
       return `
         <tr>
-          ${cfg.columns.map((c) => `<td>${c.isActions ? renderActionsCell(r) : c.render(r)}</td>`).join('')}
-          ${lihatTd}
-          ${mutasiTd}
-          ${hasInlineActions ? '' : `<td>${renderActionsCell(r)}</td>`}
+          <td colspan="${colSpan}" class="empty-state">
+            ${esc(emptyMsg)}
+          </td>
         </tr>
       `;
-    })
-    .join('');
+    }
+    return targetRows
+      .map((r) => {
+        const mutasiTd = isStock
+          ? `<td>
+              <div class="mutasi-col-actions">
+                <button class="btn-input-mutasi" data-action="input-mutasi" data-id="${esc(r.id)}" type="button">INPUT MUTASI STOK</button>
+              </div>
+            </td>`
+          : '';
 
+        const lihatTd = isStock
+          ? `<td>
+              <div class="lihat-stok-actions">
+                <button class="btn-lihat-data" data-action="lihat-data" data-id="${esc(r.id)}" type="button">LIHAT DATA</button>
+              </div>
+            </td>`
+          : '';
+
+        return `
+          <tr>
+            ${cfg.columns.map((c) => `<td>${c.isActions ? renderActionsCell(r) : c.render(r)}</td>`).join('')}
+            ${lihatTd}
+            ${mutasiTd}
+            ${hasInlineActions ? '' : `<td>${renderActionsCell(r)}</td>`}
+          </tr>
+        `;
+      })
+      .join('');
+  };
+
+  if (isKatalog) {
+    const apsRows = rows.filter((r) => (r.jenisKatalog || 'Brosur/katalog APS Dan AKN') !== 'Brosur/Katalog Rekanan');
+    const rekananRows = rows.filter((r) => r.jenisKatalog === 'Brosur/Katalog Rekanan');
+
+    els.dataTableBody.innerHTML = buildRowsHtml(apsRows, 'Belum ada data Brosur/Katalog APS Dan AKN.');
+    bindRowActionButtons(els.dataTableBody);
+    bindMutasiDocPreviewButtons(els.dataTableBody);
+    updateFrozenTableOffsets(els.tableWrapper);
+    const pzAps = attachTablePanZoom(els.tableWrapper);
+    if (pzAps) requestAnimationFrame(() => pzAps.syncLayout());
+
+    if (els.dataTableHeadRekanan && els.dataTableBodyRekanan) {
+      els.dataTableHeadRekanan.innerHTML = theadHtml;
+      els.dataTableBodyRekanan.innerHTML = buildRowsHtml(rekananRows, 'Belum ada data Brosur/E-Katalog Rekanan.');
+      bindRowActionButtons(els.dataTableBodyRekanan);
+      bindMutasiDocPreviewButtons(els.dataTableBodyRekanan);
+      if (els.tableWrapperRekanan) {
+        updateFrozenTableOffsets(els.tableWrapperRekanan);
+        const pzRek = attachTablePanZoom(els.tableWrapperRekanan);
+        if (pzRek) requestAnimationFrame(() => pzRek.syncLayout());
+      }
+    }
+    return;
+  }
+
+  els.dataTableBody.innerHTML = buildRowsHtml(rows, 'Belum ada data untuk filter ini. Silakan tambah data baru atau klik "Reset Filter".');
   bindRowActionButtons(els.dataTableBody);
   bindMutasiDocPreviewButtons(els.dataTableBody);
   updateFrozenTableOffsets(els.tableWrapper);

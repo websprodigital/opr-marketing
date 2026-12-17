@@ -3159,6 +3159,7 @@ function sanitizeRecord(array $db, string $mod, array $payload, ?array $existing
             'pic' => $pic,
             'catatan' => $catatan,
             'namaProduk' => $namaProduk,
+            'jenisKatalog' => trim((string)($payload['jenisKatalog'] ?? $existing['jenisKatalog'] ?? 'Brosur/katalog APS Dan AKN')) ?: 'Brosur/katalog APS Dan AKN',
             'kategori' => trim((string)($payload['kategori'] ?? $existing['kategori'] ?? 'Material Konstruksi')),
             'spesifikasi' => trim((string)($payload['spesifikasi'] ?? $existing['spesifikasi'] ?? '')),
             'harga' => trim((string)($payload['harga'] ?? $existing['harga'] ?? '')),

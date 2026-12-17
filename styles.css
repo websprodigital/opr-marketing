@@ -5222,3 +5222,31 @@ textarea {
   box-shadow: 0 4px 12px rgba(32, 64, 154, 0.28);
 }
 
+/* ===== E-Katalog Dual Table Headers (APS & AKN + Rekanan) ===== */
+.katalog-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #20409a;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  padding: 10px 16px;
+  border-radius: 10px 10px 0 0;
+  margin-top: 8px;
+}
+
+.katalog-group-header.hidden {
+  display: none;
+}
+
+.katalog-rekanan-section {
+  margin-top: 22px;
+}
+
+.katalog-rekanan-section.hidden {
+  display: none;
+}
+
+

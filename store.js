@@ -2428,6 +2428,7 @@ export class LocalStore {
       const nextKat = {
         ...base,
         namaProduk,
+        jenisKatalog: String(payload.jenisKatalog || existing?.jenisKatalog || 'Brosur/katalog APS Dan AKN').trim(),
         kategori: String(payload.kategori || existing?.kategori || 'Material Konstruksi').trim(),
         spesifikasi: String(payload.spesifikasi ?? existing?.spesifikasi ?? '').trim(),
         harga: String(payload.harga ?? existing?.harga ?? '').trim(),

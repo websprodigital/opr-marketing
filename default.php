@@ -13940,9 +13940,14 @@ function renderTable() {
   if (dataTableEl) {
     dataTableEl.classList.toggle('has-freeze-two', freezeMode === 'freeze-two');
     dataTableEl.classList.toggle('has-freeze-one', freezeMode === 'freeze-one');
+    dataTableEl.classList.toggle('is-e-katalog-table', isKatalog);
     if (freezeMode !== 'freeze-two') {
       dataTableEl.style.removeProperty('--freeze-col1-w');
     }
+  }
+  const rekananTableEl = els.tableWrapperRekanan?.querySelector('table.data-table');
+  if (rekananTableEl) {
+    rekananTableEl.classList.toggle('is-e-katalog-table', isKatalog);
   }
 
   els.tableSectionTitle.textContent = state.activeMenu === 'stok_promosi' ? 'Data Stok Promosi Terkini' : cfg.tableTitle;

@@ -2820,6 +2820,52 @@ textarea {
   }
 }
 
+.pdf-inline-viewer {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #e2e8f0;
+  border: 1px solid var(--border-card);
+  border-radius: 10px;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.pdf-inline-page-wrap {
+  background: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+
+.pdf-inline-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pdf-inline-page-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  text-align: center;
+  padding: 4px 8px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+.pdf-inline-loading {
+  padding: 36px 16px;
+  text-align: center;
+  color: #1e3a8a;
+  font-size: 13px;
+  font-weight: 700;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+
 
 .content-viewer-video {
   width: 100%;
@@ -14286,6 +14332,118 @@ function closeMediaViewerModal() {
   els.katalogViewerModal.classList.add('hidden');
 }
 
+function isPdfAsset(url = '', mimeType = '', fileName = '') {
+  const u = String(url || '').trim();
+  const m = String(mimeType || '').toLowerCase();
+  const f = String(fileName || '').toLowerCase();
+  if (!u) return false;
+  return (
+    u.toLowerCase().startsWith('data:application/pdf') ||
+    /\.pdf(\?|$|#)/i.test(u) ||
+    /[?&]name=[^&#]+\.pdf(&|$|#)/i.test(u) ||
+    m.includes('application/pdf') ||
+    f.endsWith('.pdf')
+  );
+}
+
+let pdfJsLoadPromise = null;
+function ensurePdfJsLoaded() {
+  if (window.pdfjsLib) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    return Promise.resolve(window.pdfjsLib);
+  }
+  if (pdfJsLoadPromise) return pdfJsLoadPromise;
+  pdfJsLoadPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.async = true;
+    s.onload = () => {
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        resolve(window.pdfjsLib);
+      } else {
+        reject(new Error('PDF.js gagal dimuat'));
+      }
+    };
+    s.onerror = () => reject(new Error('Gagal memuat library PDF.js'));
+    document.head.appendChild(s);
+  });
+  return pdfJsLoadPromise;
+}
+
+async function renderPdfInlineIntoContainer(containerEl, rawUrl, fallbackUrl = '', title = 'Dokumen PDF') {
+  if (!containerEl) return;
+  const u = String(rawUrl || '').trim();
+  if (!u) return;
+
+  const renderNonce = `${Date.now()}_${Math.random()}`;
+  containerEl.dataset.pdfRenderNonce = renderNonce;
+  containerEl.innerHTML = '<div class="pdf-inline-loading">Memuat dokumen PDF...</div>';
+
+  try {
+    const pdfjsLib = await ensurePdfJsLoaded();
+    if (containerEl.dataset.pdfRenderNonce !== renderNonce) return;
+
+    let pdfBytes;
+    if (u.toLowerCase().startsWith('data:application/pdf') && u.includes(',')) {
+      const b64 = u.split(',')[1] || '';
+      const binStr = atob(b64);
+      const arr = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i += 1) {
+        arr[i] = binStr.charCodeAt(i);
+      }
+      pdfBytes = arr;
+    } else {
+      const res = await fetch(u, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      pdfBytes = new Uint8Array(await res.arrayBuffer());
+    }
+
+    if (containerEl.dataset.pdfRenderNonce !== renderNonce) return;
+
+    const pdfDoc = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
+    if (containerEl.dataset.pdfRenderNonce !== renderNonce) return;
+
+    containerEl.innerHTML = '';
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetCssWidth = Math.max((containerEl.clientWidth || 340) - 22, 260);
+
+    for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum += 1) {
+      if (containerEl.dataset.pdfRenderNonce !== renderNonce) return;
+      const page = await pdfDoc.getPage(pageNum);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const scale = (targetCssWidth / baseViewport.width) * dpr;
+      const viewport = page.getViewport({ scale });
+
+      const wrap = document.createElement('div');
+      wrap.className = 'pdf-inline-page-wrap';
+
+      const canvas = document.createElement('canvas');
+      canvas.className = 'pdf-inline-canvas';
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+
+      const ctx = canvas.getContext('2d');
+      await page.render({ canvasContext: ctx, viewport }).promise;
+
+      wrap.appendChild(canvas);
+      if (pdfDoc.numPages > 1) {
+        const lbl = document.createElement('div');
+        lbl.className = 'pdf-inline-page-label';
+        lbl.textContent = `Halaman ${pageNum} / ${pdfDoc.numPages}`;
+        wrap.appendChild(lbl);
+      }
+      containerEl.appendChild(wrap);
+    }
+  } catch (err) {
+    if (containerEl.dataset.pdfRenderNonce !== renderNonce) return;
+    const fb = fallbackUrl || u;
+    containerEl.innerHTML = `<iframe src="${esc(fb)}" class="katalog-viewer-frame" title="${esc(title)}"></iframe>`;
+  }
+}
+
 function openMutasiDocViewer(rawUrl, title = 'Pratinjau Dokumen', subtitle = 'Lampiran Transaksi Stok') {
   const url = String(rawUrl || '').trim();
   if (!url) return;
@@ -14307,13 +14465,10 @@ function openMutasiDocViewer(rawUrl, title = 'Pratinjau Dokumen', subtitle = 'La
     url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i) ||
     url.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([a-zA-Z0-9_-]+)/i);
   const driveFileId = driveIdMatch ? driveIdMatch[1] : '';
-  const isPdfDataUri = url.toLowerCase().startsWith('data:application/pdf');
-  const isPdfUrl =
-    /\.pdf(\?|$|#)/i.test(url) ||
-    /[?&]name=[^&#]+\.pdf(&|$|#)/i.test(url);
+  const isPdf = isPdfAsset(url);
 
   let embedSrc = url;
-  if (isPdfDataUri && url.includes(',')) {
+  if (url.toLowerCase().startsWith('data:application/pdf') && url.includes(',')) {
     try {
       const b64 = url.split(',')[1] || '';
       const binStr = atob(b64);
@@ -14336,7 +14491,9 @@ function openMutasiDocViewer(rawUrl, title = 'Pratinjau Dokumen', subtitle = 'La
     previewHtml = `<img src="${esc(url)}" alt="${esc(title)}" class="katalog-viewer-img" />`;
   } else if (isVideo) {
     previewHtml = `<video src="${esc(url)}" controls playsinline class="content-viewer-video"></video>`;
-  } else if (isPdfDataUri || isPdfUrl || driveFileId || url.startsWith('http') || url.startsWith('/') || url.startsWith('./')) {
+  } else if (isPdf && !driveFileId) {
+    previewHtml = `<div id="pdfInlineViewerBox" class="pdf-inline-viewer"></div>`;
+  } else if (isPdf || driveFileId || url.startsWith('http') || url.startsWith('/') || url.startsWith('./')) {
     previewHtml = `<iframe src="${esc(embedSrc)}" class="katalog-viewer-frame" title="${esc(title)}"></iframe>`;
   } else {
     previewHtml = `
@@ -14366,7 +14523,7 @@ function openMutasiDocViewer(rawUrl, title = 'Pratinjau Dokumen', subtitle = 'La
     } else {
       a.href = url;
     }
-    const ext = isPdfDataUri || isPdfUrl
+    const ext = isPdf
       ? '.pdf'
       : url.startsWith('data:image/png')
         ? '.png'
@@ -14381,6 +14538,9 @@ function openMutasiDocViewer(rawUrl, title = 'Pratinjau Dokumen', subtitle = 'La
   };
 
   els.katalogViewerModal.classList.remove('hidden');
+  if (isPdf && !driveFileId) {
+    renderPdfInlineIntoContainer(document.getElementById('pdfInlineViewerBox'), url, embedSrc, title);
+  }
 }
 
 function getYoutubeEmbedUrl(rawUrl) {
@@ -14448,14 +14608,27 @@ function openKatalogViewer(item) {
   const url = item.linkFile || '';
   const driveLink = item.driveUrl || (url.startsWith('http') ? url : '');
   const folderUrl = item.driveFolderUrl || MENU_DRIVE_LINKS.e_katalog || '';
-  const isImage = /\.(png|jpe?g|gif|webp|svg)$/i.test(url) || url.startsWith('data:image/');
-  const isPdf = /\.pdf($|\?)/i.test(url) || url.startsWith('data:application/pdf');
-  const frameUrl = isPdf && !url.startsWith('data:') && !url.includes('#') ? `${url}#view=Fit` : url;
+  const isImage =
+    /\.(png|jpe?g|gif|webp|svg|bmp)(\?|$|#)/i.test(url) ||
+    /[?&]name=[^&#]+\.(png|jpe?g|gif|webp|svg|bmp)(&|$|#)/i.test(url) ||
+    url.startsWith('data:image/');
+  const isPdf = isPdfAsset(url, item.mimeType, item.fileName);
+  const driveIdMatch =
+    url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i) ||
+    url.match(/drive\.google\.com\/(?:open|uc)\?[^#]*\bid=([a-zA-Z0-9_-]+)/i);
+  const driveFileId = driveIdMatch ? driveIdMatch[1] : '';
+  const frameUrl = driveFileId
+    ? `https://drive.google.com/file/d/${driveFileId}/preview`
+    : isPdf && !url.startsWith('data:') && !url.includes('#')
+      ? `${url}#view=Fit`
+      : url;
 
   let previewHtml = '';
   if (isImage) {
     previewHtml = `<img src="${esc(url)}" alt="${esc(item.namaProduk)}" class="katalog-viewer-img" />`;
-  } else if (isPdf || (url.startsWith('http') && !url.includes('drive.google.com/drive/folders'))) {
+  } else if (isPdf && !driveFileId) {
+    previewHtml = `<div id="pdfInlineViewerBox" class="pdf-inline-viewer"></div>`;
+  } else if (isPdf || driveFileId || (url.startsWith('http') && !url.includes('drive.google.com/drive/folders'))) {
     previewHtml = `<iframe src="${esc(frameUrl)}" class="katalog-viewer-frame" title="Preview Katalog"></iframe>`;
   }
 
@@ -14476,6 +14649,9 @@ function openKatalogViewer(item) {
   els.katalogViewerDownloadBtn.textContent = 'Download Katalog';
   els.katalogViewerDownloadBtn.onclick = () => downloadKatalogItem(item);
   els.katalogViewerModal.classList.remove('hidden');
+  if (isPdf && !driveFileId) {
+    renderPdfInlineIntoContainer(document.getElementById('pdfInlineViewerBox'), url, frameUrl, item.namaProduk || 'Preview Katalog');
+  }
 }
 
 function downloadKatalogItem(item) {

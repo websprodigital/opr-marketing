@@ -5502,6 +5502,54 @@ textarea {
 
 
 
+  
+.data-table.is-e-katalog-table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 780px;
+}
+
+.data-table.is-e-katalog-table thead th:nth-child(1),
+.data-table.is-e-katalog-table tbody td:nth-child(1) {
+  width: 34%;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.data-table.is-e-katalog-table thead th:nth-child(2),
+.data-table.is-e-katalog-table tbody td:nth-child(2) {
+  width: 17%;
+}
+
+.data-table.is-e-katalog-table thead th:nth-child(3),
+.data-table.is-e-katalog-table tbody td:nth-child(3) {
+  width: 21%;
+}
+
+.data-table.is-e-katalog-table thead th:nth-child(4),
+.data-table.is-e-katalog-table tbody td:nth-child(4) {
+  width: 14%;
+}
+
+.data-table.is-e-katalog-table thead th:nth-child(5),
+.data-table.is-e-katalog-table tbody td:nth-child(5) {
+  width: 14%;
+}
+
+@media (max-width: 768px) {
+  .data-table.is-e-katalog-table {
+    min-width: 680px;
+  }
+
+  .data-table.is-e-katalog-table thead th:nth-child(1),
+  .data-table.is-e-katalog-table tbody td:nth-child(1) {
+    width: 162px;
+    min-width: 162px;
+    max-width: 162px;
+  }
+}
+
+
   </style>
 </head>
 <body>

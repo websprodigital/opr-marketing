@@ -3120,8 +3120,8 @@ async function buildIdTukangSheetCanvasDataUrls(recordOrDraft) {
         }
       });
 
-      // Garis tepi hitam tebal 2mm (13px pada kanvas A4 1920x1358) di semua 4 sisi kartu
-      const borderPx = 13;
+      // Garis tepi hitam tebal 1mm (7px pada kanvas A4 1920x1358) di semua 4 sisi kartu
+      const borderPx = 7;
       ctx.strokeStyle = '#000000';
       ctx.lineWidth = borderPx;
       ctx.strokeRect(x + borderPx / 2, y + borderPx / 2, cardW - borderPx, cardH - borderPx);

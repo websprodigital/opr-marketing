@@ -3049,10 +3049,6 @@ async function buildIdTukangSheetCanvasDataUrls(recordOrDraft) {
       const y = padY + row * (cardH + gapY);
 
       ctx.save();
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(x, y, cardW, cardH);
-
       ctx.drawImage(tplImg, x, y, cardW, cardH);
 
       if (photoImg) {
@@ -3123,6 +3119,12 @@ async function buildIdTukangSheetCanvasDataUrls(recordOrDraft) {
           ctx.fillText('AP', cx, cCenterY);
         }
       });
+
+      // Garis tepi hitam tebal 2mm (13px pada kanvas A4 1920x1358) di semua 4 sisi kartu
+      const borderPx = 13;
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = borderPx;
+      ctx.strokeRect(x + borderPx / 2, y + borderPx / 2, cardW - borderPx, cardH - borderPx);
 
       ctx.restore();
     }

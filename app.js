@@ -3049,8 +3049,8 @@ async function buildIdTukangSheetCanvasDataUrls(recordOrDraft) {
       const y = padY + row * (cardH + gapY);
 
       ctx.save();
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
       ctx.strokeRect(x, y, cardW, cardH);
 
       ctx.drawImage(tplImg, x, y, cardW, cardH);
@@ -3530,8 +3530,15 @@ async function openIdTukangViewerModal(recordOrDraft) {
 }
 
 async function triggerPrintIdTukang(recordOrDraft) {
-  const slots = normalizeClientIdSlots(recordOrDraft?.slots);
-  els.printSheetContainer.innerHTML = buildIdTukangSheetPageHtml(slots.slice(0, IDT_MAX), 1, true);
+  let printHtml = '';
+  try {
+    const [pageUrl] = await buildIdTukangSheetCanvasDataUrls(recordOrDraft);
+    printHtml = `<div class="id-tukang-print-sheet"><img src="${pageUrl}" alt="Cetak ID Tukang A4" class="id-tukang-print-canvas-img" /></div>`;
+  } catch {
+    const slots = normalizeClientIdSlots(recordOrDraft?.slots);
+    printHtml = buildIdTukangSheetPageHtml(slots.slice(0, IDT_MAX), 1, true);
+  }
+  els.printSheetContainer.innerHTML = printHtml;
 
   let pageStyle = document.getElementById('idTukangPrintPageStyle');
   if (!pageStyle) {
@@ -3561,12 +3568,12 @@ async function triggerPrintIdTukang(recordOrDraft) {
             })
       )
     ),
-    new Promise((res) => setTimeout(res, 1200)),
+    new Promise((res) => setTimeout(res, 1500)),
   ]);
   setTimeout(() => {
     window.print();
     setTimeout(cleanup, 1500);
-  }, 100);
+  }, 120);
 }
 
 function idtIntroValues() {
